@@ -732,6 +732,40 @@ table.inv-table tfoot td { border-top: 2px solid var(--border); border-bottom: n
   .inv-tables { grid-template-columns: 1fr; }
   .size-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
 }
+
+/* ── MIS REPORT STYLES ── */
+.mis-kpi-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; margin-bottom:18px; }
+.mis-kpi { background:var(--white); border:1.5px solid var(--border); border-radius:var(--radius); padding:14px 16px; text-align:center; transition:box-shadow 0.2s; }
+.mis-kpi:hover { box-shadow:var(--shadow-md); }
+.mis-kpi .kpi-label { font-family:var(--urdu); font-size:12px; color:var(--muted); margin-bottom:5px; }
+.mis-kpi .kpi-val { font-family:var(--nums); font-size:22px; font-weight:700; direction:ltr; display:block; }
+.mis-kpi.navy { background:var(--navy); border-color:var(--navy); }
+.mis-kpi.navy .kpi-label { color:rgba(255,255,255,0.6); }
+.mis-kpi.navy .kpi-val { color:var(--gold-light); }
+.mis-kpi.boys-kpi .kpi-val { color:var(--boys); }
+.mis-kpi.girls-kpi .kpi-val { color:var(--girls); }
+.mis-kpi.green-kpi .kpi-val { color:#1a7a4c; }
+
+.mis-section-title { font-family:var(--urdu); font-size:15px; font-weight:700; color:var(--navy); margin:16px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--border); direction:rtl; }
+.mis-table { width:100%; border-collapse:collapse; font-size:13px; margin-bottom:14px; }
+.mis-table th { background:var(--navy); color:#fff; padding:9px 12px; font-family:var(--urdu); font-size:13px; text-align:center; }
+.mis-table td { padding:8px 12px; border-bottom:1px solid var(--border); text-align:center; font-family:var(--nums); }
+.mis-table tr:last-child td { border-bottom:none; }
+.mis-table tr:nth-child(even) td { background:var(--surface); }
+.mis-table tfoot td { background:#0b1f3a; color:#e8b95a; font-weight:700; font-family:var(--nums); border-bottom:none; }
+.mis-table .urdu-cell { font-family:var(--urdu); font-size:13px; }
+.mis-bar-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+.mis-bar-label { font-family:var(--urdu); font-size:13px; min-width:120px; text-align:right; color:var(--text); }
+.mis-bar-track { flex:1; background:var(--surface); border-radius:20px; height:14px; overflow:hidden; }
+.mis-bar-fill { height:100%; border-radius:20px; transition:width 0.6s ease; }
+.mis-bar-amt { font-family:var(--nums); font-size:12px; color:var(--muted); min-width:80px; direction:ltr; }
+.mis-empty { text-align:center; padding:30px; font-family:var(--urdu); color:var(--muted); font-size:15px; }
+
+@media print {
+  .mis-print-only { display:block !important; }
+  #misPanel * { display:block; }
+  .btn, .records-panel, header .header-badge { display:none !important; }
+}
 </style>
 
 <!-- jsPDF for PDF download from records -->
@@ -759,10 +793,13 @@ table.inv-table tfoot td { border-top: 2px solid var(--border); border-bottom: n
     <div class="field-row">
       <div class="field">
         <label>بنام</label>
-        <select id="customer" onchange="onCustomerChange()" style="padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:15px;font-family:'JameelNooriNastaleeq','Noto Nastaliq Urdu',serif;color:var(--text);background:var(--surface);outline:none;width:100%;min-width:0;cursor:pointer;direction:rtl;text-align:right;">
+        <select id="customer" onchange="onCustomerChange()" style="padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:15px;font-family:'JameelNooriNastaleeq','Noto Nastaliq Urdu',serif;color:var(--text);background:var(--surface);outline:none;width:100%;min-width:0;cursor:pointer;direction:rtl;text-align:right;margin-bottom:6px;">
           <option value="Qari Idrees Sahib">قاری ادریس صاحب</option>
           <option value="Qari Sadiq Sahib">قاری صادق صاحب</option>
+          <option value="custom">✏️ نیا نام لکھیں...</option>
         </select>
+        <input type="text" id="customName" placeholder="یہاں نام لکھیں..." style="display:none;padding:10px 14px;border:1.5px solid var(--gold);border-radius:var(--radius-sm);font-size:15px;font-family:'JameelNooriNastaleeq','Noto Nastaliq Urdu',serif;color:var(--text);background:#fffdf5;outline:none;width:100%;min-width:0;direction:rtl;text-align:right;" oninput="liveCalc()">
+        <div id="customerRateNote" style="font-family:'JameelNooriNastaleeq','Noto Nastaliq Urdu',serif;font-size:12px;color:var(--muted);margin-top:4px;text-align:right;display:none;">⚠️ ریٹ: قاری صادق صاحب والے لاگو ہیں</div>
       </div>
       <div class="field">
         <label>تاریخ</label>
@@ -906,6 +943,29 @@ table.inv-table tfoot td { border-top: 2px solid var(--border); border-bottom: n
     </div>
   </div>
 
+  <!-- ── MONTHLY MIS REPORT PANEL ── -->
+  <div class="records-panel" style="margin-top:28px;" id="misPanel">
+    <div class="records-header" style="cursor:pointer;" onclick="toggleMIS()">
+      <div class="card-icon" style="background:#1a3a6a;color:#e8b95a;">📊</div>
+      <span class="records-title">ماہانہ MIS رپورٹ</span>
+      <span id="misToggleIcon" style="font-size:18px;margin-right:auto;">▼</span>
+    </div>
+    <div id="misBody" style="display:none;padding:18px 20px 10px;">
+      <!-- Month/Year selector -->
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;direction:rtl;">
+        <select id="misMonth" style="padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-family:Arial,sans-serif;font-size:14px;background:var(--surface);outline:none;cursor:pointer;" onchange="generateMIS()">
+          <option value="01">January</option><option value="02">February</option><option value="03">March</option>
+          <option value="04">April</option><option value="05">May</option><option value="06">June</option>
+          <option value="07">July</option><option value="08">August</option><option value="09">September</option>
+          <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+        </select>
+        <select id="misYear" style="padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-family:Arial,sans-serif;font-size:14px;background:var(--surface);outline:none;cursor:pointer;" onchange="generateMIS()"></select>
+        <button class="btn btn-primary" onclick="printMIS()" style="padding:9px 18px;font-size:14px;">🖨️ پرنٹ رپورٹ</button>
+      </div>
+      <div id="misContent"></div>
+    </div>
+  </div>
+
 </main>
 
 <div id="invoice"></div>
@@ -996,8 +1056,25 @@ async function incrementInvoiceNumber() {
 
 function onCustomerChange() {
   const cust = document.getElementById('customer').value;
-  boysRate = {...rates[cust].boys};
-  girlsRate = {...rates[cust].girls};
+  const customNameEl = document.getElementById('customName');
+  const rateNoteEl = document.getElementById('customerRateNote');
+
+  if(cust === 'custom') {
+    customNameEl.style.display = 'block';
+    rateNoteEl.style.display = 'block';
+    customNameEl.focus();
+    // Custom customers always get Qari Sadiq rates
+    boysRate = {...rates['Qari Sadiq Sahib'].boys};
+    girlsRate = {...rates['Qari Sadiq Sahib'].girls};
+    showToast('نیا نام لکھیں — ریٹ: قاری صادق صاحب والے');
+  } else {
+    customNameEl.style.display = 'none';
+    rateNoteEl.style.display = 'none';
+    boysRate = {...rates[cust].boys};
+    girlsRate = {...rates[cust].girls};
+    const custNames = {'Qari Idrees Sahib':'قاری ادریس صاحب','Qari Sadiq Sahib':'قاری صادق صاحب'};
+    showToast('ریٹ تبدیل ہو گئے — ' + custNames[cust]);
+  }
   sizes.forEach(s => {
     const br = document.getElementById('br'+s);
     const gr = document.getElementById('gr'+s);
@@ -1005,8 +1082,15 @@ function onCustomerChange() {
     if(gr) gr.textContent = 'Rs.'+girlsRate[s];
   });
   liveCalc();
+}
+
+function getCustomerDisplayName() {
+  const cust = document.getElementById('customer').value;
+  if(cust === 'custom') {
+    return document.getElementById('customName').value.trim() || 'نامعلوم';
+  }
   const custNames = {'Qari Idrees Sahib':'قاری ادریس صاحب','Qari Sadiq Sahib':'قاری صادق صاحب'};
-  showToast('✅ ریٹ تبدیل ہو گئے — ' + custNames[cust]);
+  return custNames[cust];
 }
 
 // Date dropdowns
@@ -1313,8 +1397,7 @@ function collectCurrentData() {
   const recvAmt = parseInt(document.getElementById('received').value)||0;
   const remaining = grandTotal + prevBal - recvAmt;
   const custVal = document.getElementById('customer').value;
-  const custNames = {'Qari Idrees Sahib':'قاری ادریس صاحب','Qari Sadiq Sahib':'قاری صادق صاحب'};
-  const name = custNames[custVal] || custVal;
+  const name = getCustomerDisplayName();
   const dd=document.getElementById('dd').value, mm=document.getElementById('mm').value, yy=document.getElementById('yy').value;
   const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const date = dd+' '+months[parseInt(mm)-1]+' '+yy;
@@ -1327,6 +1410,7 @@ function collectCurrentData() {
 
   return { bQ,gQ,bAmt,gAmt,extra,pocket,extraDesc,dupattaQty,dupattaRate,dupatta,grandTotal,
            prevBal,recvAmt,remaining,name,date,dateKey,invNo,
+           custVal,
            boysQty, girlsQty,
            boysRateSnap:{...boysRate}, girlsRateSnap:{...girlsRate} };
 }
@@ -1425,8 +1509,21 @@ async function editRecord(invNo) {
   if(!r) { showToast('❌ ریکارڈ نہیں ملا'); return; }
 
   // Load customer
-  const custVal = (r.name === 'قاری ادریس صاحب') ? 'Qari Idrees Sahib' : 'Qari Sadiq Sahib';
+  let custVal = r.custVal || 'custom';
+  const customNameEl = document.getElementById('customName');
+  const rateNoteEl = document.getElementById('customerRateNote');
+  if(r.name === 'قاری ادریس صاحب') custVal = 'Qari Idrees Sahib';
+  else if(r.name === 'قاری صادق صاحب') custVal = 'Qari Sadiq Sahib';
+  
   document.getElementById('customer').value = custVal;
+  if(custVal === 'custom') {
+    customNameEl.style.display = 'block';
+    rateNoteEl.style.display = 'block';
+    customNameEl.value = r.name;
+  } else {
+    customNameEl.style.display = 'none';
+    rateNoteEl.style.display = 'none';
+  }
   onCustomerChange();
 
   // Load date
@@ -1641,6 +1738,306 @@ function buildInvoiceHTMLFromRecord(r) {
       <p>ہمارا انتخاب کرنے کا شکریہ — <span>اقراء یونیفارم سینٹر</span></p>
     </div>
   </div>`;
+}
+
+// ── MIS REPORT ──
+let misOpen = false;
+
+function toggleMIS() {
+  misOpen = !misOpen;
+  document.getElementById('misBody').style.display = misOpen ? 'block' : 'none';
+  document.getElementById('misToggleIcon').textContent = misOpen ? '▲' : '▼';
+  if(misOpen) generateMIS();
+}
+
+// Initialize MIS month/year selectors
+(function(){
+  const now = new Date();
+  const yrEl = document.getElementById('misYear');
+  for(let y = now.getFullYear(); y >= 2020; y--) {
+    const o = document.createElement('option');
+    o.value = y; o.textContent = y;
+    if(y === now.getFullYear()) o.selected = true;
+    yrEl.appendChild(o);
+  }
+  document.getElementById('misMonth').value = String(now.getMonth()+1).padStart(2,'0');
+})();
+
+async function generateMIS() {
+  const month = document.getElementById('misMonth').value;
+  const year = document.getElementById('misYear').value;
+  const prefix = year + '-' + month;
+  const records = await loadRecords();
+  const filtered = records.filter(r => r.dateKey && r.dateKey.startsWith(prefix));
+
+  const cont = document.getElementById('misContent');
+
+  if(filtered.length === 0) {
+    cont.innerHTML = '<div class="mis-empty">اس مہینے کا کوئی بل نہیں ملا</div>';
+    return;
+  }
+
+  // ── KPI calculations ──
+  const totalInvoices = filtered.length;
+  const totalBoys = filtered.reduce((s,r) => s + (r.bQ||0), 0);
+  const totalGirls = filtered.reduce((s,r) => s + (r.gQ||0), 0);
+  const totalQty = totalBoys + totalGirls;
+  const totalRevenue = filtered.reduce((s,r) => s + (r.grandTotal||0), 0);
+  const totalReceived = filtered.reduce((s,r) => s + (r.recvAmt||0), 0);
+  const totalPending = filtered.reduce((s,r) => s + (r.remaining||0), 0);
+  const totalBoysAmt = filtered.reduce((s,r) => s + (r.bAmt||0), 0);
+  const totalGirlsAmt = filtered.reduce((s,r) => s + (r.gAmt||0), 0);
+  const totalExtra = filtered.reduce((s,r) => s + (r.extra||0), 0);
+  const totalPocket = filtered.reduce((s,r) => s + (r.pocket||0), 0);
+  const totalDupatta = filtered.reduce((s,r) => s + (r.dupatta||0), 0);
+
+  const months = ['','January','February','March','April','May','June','July','August','September','October','November','December'];
+  const monthName = months[parseInt(month)];
+
+  // ── Customer-wise summary ──
+  const custMap = {};
+  filtered.forEach(r => {
+    const n = r.name || 'نامعلوم';
+    if(!custMap[n]) custMap[n] = {invoices:0, boys:0, girls:0, revenue:0, received:0, pending:0};
+    custMap[n].invoices++;
+    custMap[n].boys += r.bQ||0;
+    custMap[n].girls += r.gQ||0;
+    custMap[n].revenue += r.grandTotal||0;
+    custMap[n].received += r.recvAmt||0;
+    custMap[n].pending += r.remaining||0;
+  });
+
+  // ── Size-wise summary ──
+  const sizeBoysMap = {}, sizeGirlsMap = {};
+  sizes.forEach(s => { sizeBoysMap[s]=0; sizeGirlsMap[s]=0; });
+  filtered.forEach(r => {
+    sizes.forEach(s => {
+      if(r.boysQty) sizeBoysMap[s] += r.boysQty[s]||0;
+      if(r.girlsQty) sizeGirlsMap[s] += r.girlsQty[s]||0;
+    });
+  });
+
+  // ── Day-wise summary ──
+  const dayMap = {};
+  filtered.forEach(r => {
+    const dk = r.dateKey;
+    if(!dayMap[dk]) dayMap[dk] = {invoices:0, qty:0, revenue:0};
+    dayMap[dk].invoices++;
+    dayMap[dk].qty += (r.bQ||0) + (r.gQ||0);
+    dayMap[dk].revenue += r.grandTotal||0;
+  });
+  const dayKeys = Object.keys(dayMap).sort();
+
+  // ── Bar chart colors ──
+  const maxRevCust = Math.max(...Object.values(custMap).map(c=>c.revenue), 1);
+
+  const custRows = Object.entries(custMap).map(([name, d]) => `
+    <tr>
+      <td class="urdu-cell">${name}</td>
+      <td>${d.invoices}</td>
+      <td>${d.boys + d.girls}</td>
+      <td style="color:var(--boys);">${d.boys}</td>
+      <td style="color:var(--girls);">${d.girls}</td>
+      <td>Rs. ${fmt(d.revenue)}</td>
+      <td style="color:#1a7a4c;">Rs. ${fmt(d.received)}</td>
+      <td style="color:#b8852e;">Rs. ${fmt(d.pending)}</td>
+    </tr>`).join('');
+
+  const sizeRows = sizes.map(s => {
+    const b = sizeBoysMap[s], g = sizeGirlsMap[s];
+    if(b===0 && g===0) return '';
+    return `<tr>
+      <td style="font-family:var(--nums);font-weight:700;">${s}</td>
+      <td style="color:var(--boys);">${b}</td>
+      <td style="color:var(--girls);">${g}</td>
+      <td style="font-weight:700;">${b+g}</td>
+    </tr>`;
+  }).join('');
+
+  const dayRows = dayKeys.map(dk => {
+    const d = dayMap[dk];
+    const parts = dk.split('-');
+    const label = parts[2]+' '+months[parseInt(parts[1])].slice(0,3);
+    return `<tr>
+      <td style="font-family:Arial;font-weight:600;">${label}</td>
+      <td>${d.invoices}</td>
+      <td>${d.qty}</td>
+      <td>Rs. ${fmt(d.revenue)}</td>
+    </tr>`;
+  }).join('');
+
+  const custBars = Object.entries(custMap).map(([name, d]) => {
+    const pct = Math.round((d.revenue / maxRevCust)*100);
+    const col = name === 'قاری ادریس صاحب' ? '#1f4fb3' : name === 'قاری صادق صاحب' ? '#b3195c' : '#0b8a5a';
+    return `<div class="mis-bar-row">
+      <div class="mis-bar-label">${name}</div>
+      <div class="mis-bar-track"><div class="mis-bar-fill" style="width:${pct}%;background:${col};"></div></div>
+      <div class="mis-bar-amt">Rs. ${fmt(d.revenue)}</div>
+    </div>`;
+  }).join('');
+
+  cont.innerHTML = `
+    <div id="misPrintArea">
+    <div style="font-family:var(--urdu);font-size:18px;font-weight:700;color:var(--navy);text-align:center;padding:10px 0 18px;border-bottom:2px solid var(--gold);margin-bottom:16px;">
+      اقراء یونیفارم سینٹر — ماہانہ رپورٹ &nbsp;|&nbsp; <span style="font-family:Arial;">${monthName} ${year}</span>
+    </div>
+
+    <!-- KPIs -->
+    <div class="mis-kpi-grid">
+      <div class="mis-kpi navy">
+        <div class="kpi-label">کل آمدنی</div>
+        <div class="kpi-val">Rs. ${fmt(totalRevenue)}</div>
+      </div>
+      <div class="mis-kpi green-kpi">
+        <div class="kpi-label">وصول شدہ</div>
+        <div class="kpi-val">Rs. ${fmt(totalReceived)}</div>
+      </div>
+      <div class="mis-kpi" style="border-color:#b8852e;">
+        <div class="kpi-label">باقی بقایا</div>
+        <div class="kpi-val" style="color:#b8852e;">Rs. ${fmt(totalPending)}</div>
+      </div>
+      <div class="mis-kpi">
+        <div class="kpi-label">کل بل</div>
+        <div class="kpi-val">${totalInvoices}</div>
+      </div>
+      <div class="mis-kpi">
+        <div class="kpi-label">کل تعداد</div>
+        <div class="kpi-val">${totalQty} pcs</div>
+      </div>
+      <div class="mis-kpi boys-kpi">
+        <div class="kpi-label">لڑکے</div>
+        <div class="kpi-val">${totalBoys} pcs</div>
+      </div>
+      <div class="mis-kpi girls-kpi">
+        <div class="kpi-label">لڑکیاں</div>
+        <div class="kpi-val">${totalGirls} pcs</div>
+      </div>
+      ${totalDupatta > 0 ? `<div class="mis-kpi"><div class="kpi-label">دوپٹہ آمدنی</div><div class="kpi-val" style="color:#a05000;">Rs. ${fmt(totalDupatta)}</div></div>` : ''}
+    </div>
+
+    <!-- Revenue breakdown -->
+    <div class="mis-section-title">آمدنی کی تفصیل</div>
+    <div class="mis-kpi-grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr));">
+      <div class="mis-kpi boys-kpi"><div class="kpi-label">لڑکوں کی آمدنی</div><div class="kpi-val" style="font-size:16px;">Rs. ${fmt(totalBoysAmt)}</div></div>
+      <div class="mis-kpi girls-kpi"><div class="kpi-label">لڑکیوں کی آمدنی</div><div class="kpi-val" style="font-size:16px;">Rs. ${fmt(totalGirlsAmt)}</div></div>
+      ${totalExtra > 0 ? `<div class="mis-kpi"><div class="kpi-label">اضافی رقم</div><div class="kpi-val" style="font-size:16px;color:#2a6a2a;">Rs. ${fmt(totalExtra)}</div></div>` : ''}
+      ${totalPocket > 0 ? `<div class="mis-kpi"><div class="kpi-label">پاکٹ</div><div class="kpi-val" style="font-size:16px;color:#5a2a8a;">Rs. ${fmt(totalPocket)}</div></div>` : ''}
+    </div>
+
+    <!-- Customer-wise chart -->
+    <div class="mis-section-title">گاہک کے مطابق آمدنی</div>
+    ${custBars}
+
+    <!-- Customer-wise table -->
+    <div class="mis-section-title">گاہک کے مطابق تفصیل</div>
+    <div style="overflow-x:auto;">
+    <table class="mis-table">
+      <thead><tr><th>گاہک</th><th>بل</th><th>کل تعداد</th><th>لڑکے</th><th>لڑکیاں</th><th>کل رقم</th><th>وصول</th><th>باقی</th></tr></thead>
+      <tbody>${custRows}</tbody>
+      <tfoot><tr><td class="urdu-cell">کل</td><td>${totalInvoices}</td><td>${totalQty}</td><td>${totalBoys}</td><td>${totalGirls}</td><td>Rs. ${fmt(totalRevenue)}</td><td>Rs. ${fmt(totalReceived)}</td><td>Rs. ${fmt(totalPending)}</td></tr></tfoot>
+    </table>
+    </div>
+
+    <!-- Size-wise table -->
+    <div class="mis-section-title">سائز کے مطابق تعداد</div>
+    <div style="overflow-x:auto;">
+    <table class="mis-table" style="max-width:400px;">
+      <thead><tr><th>سائز</th><th>لڑکے</th><th>لڑکیاں</th><th>کل</th></tr></thead>
+      <tbody>${sizeRows || '<tr><td colspan="4" style="color:#aaa;font-family:var(--urdu);">کوئی ڈیٹا نہیں</td></tr>'}</tbody>
+      <tfoot><tr><td>کل</td><td>${totalBoys}</td><td>${totalGirls}</td><td>${totalQty}</td></tr></tfoot>
+    </table>
+    </div>
+
+    <!-- Day-wise table -->
+    <div class="mis-section-title">روزانہ کی تفصیل</div>
+    <div style="overflow-x:auto;">
+    <table class="mis-table" style="max-width:500px;">
+      <thead><tr><th>تاریخ</th><th>بل</th><th>تعداد</th><th>آمدنی</th></tr></thead>
+      <tbody>${dayRows}</tbody>
+      <tfoot><tr><td>کل</td><td>${totalInvoices}</td><td>${totalQty}</td><td>Rs. ${fmt(totalRevenue)}</td></tr></tfoot>
+    </table>
+    </div>
+
+    <!-- Invoice list -->
+    <div class="mis-section-title">بلوں کی فہرست</div>
+    <div style="overflow-x:auto;">
+    <table class="mis-table">
+      <thead><tr><th>بل نمبر</th><th>گاہک</th><th>تاریخ</th><th>لڑکے</th><th>لڑکیاں</th><th>رقم</th><th>وصول</th><th>باقی</th></tr></thead>
+      <tbody>
+        ${[...filtered].sort((a,b)=>a.dateKey>b.dateKey?1:-1).map(r=>`
+        <tr>
+          <td style="font-family:Arial;font-size:12px;">${r.invNo}</td>
+          <td class="urdu-cell">${r.name}</td>
+          <td style="font-family:Arial;font-size:12px;">${r.date}</td>
+          <td style="color:var(--boys);">${r.bQ||0}</td>
+          <td style="color:var(--girls);">${r.gQ||0}</td>
+          <td>Rs. ${fmt(r.grandTotal||0)}</td>
+          <td style="color:#1a7a4c;">Rs. ${fmt(r.recvAmt||0)}</td>
+          <td style="color:#b8852e;">Rs. ${fmt(r.remaining||0)}</td>
+        </tr>`).join('')}
+      </tbody>
+      <tfoot><tr><td colspan="3">کل</td><td>${totalBoys}</td><td>${totalGirls}</td><td>Rs. ${fmt(totalRevenue)}</td><td>Rs. ${fmt(totalReceived)}</td><td>Rs. ${fmt(totalPending)}</td></tr></tfoot>
+    </table>
+    </div>
+    </div>`;
+}
+
+function printMIS() {
+  const area = document.getElementById('misPrintArea');
+  if(!area || !area.innerHTML.trim()) { showToast('پہلے رپورٹ کھولیں'); return; }
+  const month = document.getElementById('misMonth').value;
+  const year = document.getElementById('misYear').value;
+  const months = ['','January','February','March','April','May','June','July','August','September','October','November','December'];
+  const title = 'MIS-Report-' + months[parseInt(month)] + '-' + year;
+
+  const printWin = window.open('', '_blank', 'width=900,height=700');
+  printWin.document.write(`<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>${title}</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu&display=swap');
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Noto Nastaliq Urdu','JameelNooriNastaleeq',serif; direction:rtl; background:#fff; color:#1a2636; padding:24px; }
+  .mis-kpi-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-bottom:16px; }
+  .mis-kpi { background:#f4f6fb; border:1.5px solid #dde3ef; border-radius:10px; padding:12px 14px; text-align:center; }
+  .mis-kpi .kpi-label { font-size:12px; color:#6b7a93; margin-bottom:4px; }
+  .mis-kpi .kpi-val { font-family:Arial,sans-serif; font-size:20px; font-weight:700; direction:ltr; display:block; }
+  .mis-kpi.navy { background:#0b1f3a; border-color:#0b1f3a; }
+  .mis-kpi.navy .kpi-label { color:rgba(255,255,255,0.6); }
+  .mis-kpi.navy .kpi-val { color:#e8b95a; }
+  .mis-kpi.boys-kpi .kpi-val { color:#1f4fb3; }
+  .mis-kpi.girls-kpi .kpi-val { color:#b3195c; }
+  .mis-kpi.green-kpi .kpi-val { color:#1a7a4c; }
+  .mis-section-title { font-size:14px; font-weight:700; color:#0b1f3a; margin:14px 0 8px; padding-bottom:5px; border-bottom:2px solid #dde3ef; direction:rtl; }
+  .mis-table { width:100%; border-collapse:collapse; font-size:12px; margin-bottom:12px; }
+  .mis-table th { background:#0b1f3a; color:#fff; padding:8px 10px; font-size:12px; text-align:center; }
+  .mis-table td { padding:7px 10px; border-bottom:1px solid #dde3ef; text-align:center; font-family:Arial,sans-serif; }
+  .mis-table tr:nth-child(even) td { background:#f4f6fb; }
+  .mis-table tfoot td { background:#0b1f3a; color:#e8b95a; font-weight:700; font-family:Arial,sans-serif; border-bottom:none; }
+  .mis-table .urdu-cell { font-family:'Noto Nastaliq Urdu','JameelNooriNastaleeq',serif; font-size:12px; }
+  .mis-bar-row { display:flex; align-items:center; gap:8px; margin-bottom:7px; }
+  .mis-bar-label { font-size:12px; min-width:120px; text-align:right; color:#1a2636; }
+  .mis-bar-track { flex:1; background:#f4f6fb; border-radius:20px; height:13px; overflow:hidden; }
+  .mis-bar-fill { height:100%; border-radius:20px; }
+  .mis-bar-amt { font-family:Arial,sans-serif; font-size:12px; color:#6b7a93; min-width:80px; direction:ltr; }
+  h1 { font-size:18px; color:#0b1f3a; text-align:center; padding:10px 0 16px; border-bottom:2px solid #c9973a; margin-bottom:14px; }
+  @media print {
+    body { padding:10px; }
+    @page { margin:10mm; size:A4; }
+  }
+</style>
+</head>
+<body>
+${area.innerHTML}
+</body>
+</html>`);
+  printWin.document.close();
+  printWin.focus();
+  setTimeout(() => {
+    printWin.print();
+  }, 600);
 }
 
 // Initial load of records
